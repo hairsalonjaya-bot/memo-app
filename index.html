@@ -12,6 +12,8 @@
 body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Meiryo',sans-serif;background:#f0f2f5;color:#1f2333;min-height:100vh;padding-bottom:70px}
 .header{background:linear-gradient(135deg,#4f46e5,#4338ca);color:#fff;padding:14px 20px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .header-row{display:flex;align-items:center;justify-content:space-between}
+.header button.icon.header-back{display:none;width:auto;height:36px;padding:0 12px;margin-right:12px;font-size:13px;font-weight:700;white-space:nowrap;flex-shrink:0}
+.header-text{flex:1;min-width:0}
 .header h1{font-size:17px;font-weight:700}
 .header-sub{font-size:11px;opacity:.8;margin-top:2px}
 .header button.icon{background:rgba(255,255,255,.18);border:none;color:#fff;border-radius:10px;width:34px;height:34px;font-size:15px;cursor:pointer}
@@ -110,7 +112,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Meiryo',sans-
 
 <div class="header">
   <div class="header-row">
-    <div>
+    <button class="icon header-back" id="headerBack" onclick="goBack()">← 戻る</button>
+    <div class="header-text">
       <h1 id="headerTitle">📝 メモ</h1>
       <div class="header-sub" id="headerSub">思考・仕事・メモ・KEYを整理</div>
     </div>
@@ -337,7 +340,27 @@ const headerMap = {
 };
 
 // --- ページ切り替え ---
-function showPage(id){
+// 下メニューの4画面だけを履歴に残す（詳細・編集画面は画面内に専用の「戻る」がある）
+const mainPages = ['pageTasks','pageHome','pageFolders','pageSettings'];
+let backStack = [];
+
+function goBack(){
+  const prev = backStack.pop();
+  if(!prev){showPage('pageTasks');return}
+  // フォルダが削除されていたら絞り込みは解除する
+  state.folderFilter = load().folders.includes(prev.folderFilter) ? prev.folderFilter : null;
+  state.categoryFilter = prev.categoryFilter;
+  showPage(prev.page, true);
+}
+
+function showPage(id, isBack){
+  const from = state.currentPage;
+  if(id==='pageTasks') backStack = []; // 最初の画面なので、ここより前には戻らない
+  else if(!isBack && from!==id && mainPages.includes(from) && mainPages.includes(id)){
+    backStack.push({page:from, folderFilter:state.folderFilter, categoryFilter:state.categoryFilter});
+  }
+  document.getElementById('headerBack').style.display =
+    (mainPages.includes(id) && id!=='pageTasks') ? 'block' : 'none';
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   state.currentPage = id;
